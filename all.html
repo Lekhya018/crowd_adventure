@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>All Scenes</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">📜 All Scenes</div>
+  <nav class="nav">
+    <a href="/index.html">Home</a>
+    <a href="/add.html">Add Scene</a>
+    <a href="/play.html">Play</a>
+  </nav>
+</header>
+
+<main class="center">
+  <div class="card narrow">
+    <h2>Scenes</h2>
+    <div id="list">Loading…</div>
+  </div>
+</main>
+
+<script>
+  async function loadList() {
+    const res = await fetch('/api/scenes');
+    const data = await res.json();
+    const list = document.getElementById('list');
+    list.innerHTML = data.map(s => `
+      <div style="padding:8px;border-bottom:1px solid #333;">
+        <b>${s.title}</b> <small>(${s.theme})</small><br>
+        <small>${s.author || 'anon'} • ${new Date(s.createdAt).toLocaleString()}</small><br>
+        <div style="margin-top:6px;">
+          <button class="btn" onclick="play('${s._id}')">▶ Play</button>
+          <button class="btn outline" onclick="edit('${s._id}')">✏ Edit</button>
+          <button class="btn outline" style="color:red;border-color:red" onclick="del('${s._id}')">🗑 Delete</button>
+        </div>
+      </div>
+    `).join('') || '<p>No scenes yet.</p>';
+  }
+
+  function play(id) {
+    window.location.href = '/play.html?start=' + id;
+  }
+  function edit(id) {
+    window.location.href = '/add.html?id=' + id;
+  }
+  async function del(id) {
+    if (!confirm('Delete this scene?')) return;
+    const res = await fetch('/api/scenes/' + id, { method: 'DELETE' });
+    if (res.ok) loadList();
+    else alert('Error deleting');
+  }
+
+  loadList();
+</script>
+</body>
+</html>
+

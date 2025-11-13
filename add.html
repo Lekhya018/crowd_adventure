@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Create or Edit Scene</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🧩 Add / Edit Scene</div>
+  <nav class="nav">
+    <a href="/index.html">Home</a>
+    <a href="/all.html">All Scenes</a>
+    <a href="/play.html">Play Game</a>
+  </nav>
+</header>
+
+<main class="center">
+  <div class="card narrow">
+    <h2 id="formTitle">Create Scene</h2>
+    <form id="sceneForm">
+      <input id="title" placeholder="Title" required />
+      <textarea id="description" placeholder="Description"></textarea>
+      <select id="theme">
+        <option value="forest">🌲 Forest</option>
+        <option value="cave">🕳️ Cave</option>
+        <option value="castle">🏰 Castle</option>
+        <option value="space">🚀 Space</option>
+        <option value="city">🌆 City</option>
+      </select>
+      <input id="author" placeholder="Author (optional)" />
+
+      <h3>Choices</h3>
+      <div id="choicesContainer"></div>
+      <button type="button" id="addChoiceBtn" class="btn outline">➕ Add Choice</button>
+
+      <button type="submit" class="btn" style="margin-top:12px;">💾 Save Scene</button>
+    </form>
+  </div>
+</main>
+
+<script>
+  const sceneId = new URLSearchParams(window.location.search).get('id');
+  let allScenes = [];
+
+  async function loadScenesList() {
+    const res = await fetch('/api/scenes');
+    allScenes = await res.json();
+  }
+
+  function addChoiceRow(text = '', target = '') {
+    const div = document.createElement('div');
+    div.className = 'choice-row';
+    div.innerHTML = `
+      <input placeholder="Choice text" value="${text}">
+      <select>
+        <option value="">No link</option>
+        ${allScenes.map(s => `<option value="${s._id}" ${s._id===target?'selected':''}>${s.title}</option>`).join('')}
+      </select>
+      <button type="button" class="btn outline small removeBtn">❌</button>
+    `;
+    div.querySelector('.removeBtn').onclick = () => div.remove();
+    document.getElementById('choicesContainer').appendChild(div);
+  }
+
+  async function loadSceneForEdit(id) {
+    const res = await fetch('/api/scenes/' + id);
+    const scene = await res.json();
+    document.getElementById('title').value = scene.title;
+    document.getElementById('description').value = scene.description;
+    document.getElementById('theme').value = scene.theme;
+    document.getElementById('author').value = scene.author;
+    scene.choices.forEach(c => addChoiceRow(c.text, c.target || ''));
+    document.getElementById('formTitle').textContent = 'Edit Scene';
+  }
+
+  document.getElementById('addChoiceBtn').onclick = () => addChoiceRow();
+
+  document.getElementById('sceneForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const choices = Array.from(document.querySelectorAll('.choice-row')).map(r => ({
+      text: r.querySelector('input').value.trim(),
+      target: r.querySelector('select').value || null
+    }));
+    const body = {
+      title: document.getElementById('title').value.trim(),
+      description: document.getElementById('description').value.trim(),
+      theme: document.getElementById('theme').value,
+      author: document.getElementById('author').value.trim(),
+      choices
+    };
+
+    const method = sceneId ? 'PUT' : 'POST';
+    const url = sceneId ? '/api/scenes/' + sceneId : '/api/scenes';
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (res.ok) {
+      alert('Scene saved!');
+      window.location.href = '/all.html';
+    } else {
+      alert('Error saving scene.');
+    }
+  };
+
+  (async () => {
+    await loadScenesList();
+    if (sceneId) await loadSceneForEdit(sceneId);
+  })();
+</script>
+
+<style>
+.choice-row {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+  align-items: center;
+}
+.choice-row input, .choice-row select {
+  flex: 1;
+}
+.small { padding: 6px 8px; font-size: 0.8em; }
+</style>
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Play | Crowd Adventure</title>
+
+  <style>
+    :root {
+      --accent: #00ffc3;
+      --text: #eafff7;
+    }
+
+    /* 🌌 Global Page Setup */
+    body.play-page {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      color: var(--text);
+      overflow: hidden;
+      background: radial-gradient(circle at top, #021d1b 0%, #000000 90%);
+      transition: background 1s ease, filter 1.5s ease;
+    }
+
+    /* ✨ Soft Glow Overlay */
+    #bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 20%, rgba(0,255,195,0.08) 0%, transparent 80%);
+      animation: pulse 6s infinite ease-in-out;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    /* 🌫️ Floating Bubbles */
+    .bubble {
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.1;
+      filter: blur(6px);
+      animation: drift 18s infinite ease-in-out;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    @keyframes drift {
+      0%   { transform: translateY(100vh) scale(0.6); opacity: 0.05; }
+      50%  { transform: translateY(50vh) scale(1.1); opacity: 0.3; }
+      100% { transform: translateY(-20vh) scale(0.8); opacity: 0; }
+    }
+
+    /* 🔝 Header */
+    header.topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 30px;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 10;
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand {
+      color: var(--accent);
+      font-size: 1.4rem;
+      font-weight: 600;
+      text-shadow: 0 0 12px rgba(0,255,195,0.3);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #welcomeMsg {
+      font-weight: 500;
+    }
+
+    /* 🎛 Buttons */
+    .btn {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    /* 🧭 Layout */
+    .center {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: calc(100vh - 80px);
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* 🃏 Scene Card */
+    .card {
+      background: rgba(10, 10, 10, 0.7);
+      border-radius: 16px;
+      padding: 30px 40px;
+      max-width: 650px;
+      width: 90%;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      transform: translateY(15px);
+      transition: opacity 1s ease, transform 1s ease;
+    }
+
+    .card.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h2 {
+      color: var(--accent);
+      font-size: 1.8rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      text-shadow: 0 0 10px rgba(0,255,195,0.25);
+    }
+
+    #sceneDesc {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      letter-spacing: 0.3px;
+      color: #dff8f3;
+      min-height: 100px;
+      white-space: pre-line;
+    }
+
+    #choices button {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: var(--text);
+      margin: 5px;
+      font-weight: 600;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+
+    #choices button:hover {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 0 10px var(--accent);
+    }
+  </style>
+</head>
+
+<body class="play-page">
+  <div id="bg-overlay"></div>
+
+  <header class="topbar">
+    <div class="brand-area">
+      <button id="homeBtn" class="btn outline">🏠 Home</button>
+      <div class="brand">🎮 Play Adventure</div>
+    </div>
+    <div class="top-right">
+      <span id="welcomeMsg"></span>
+      <button id="profileBtn" class="btn">👤 Profile</button>
+    </div>
+  </header>
+
+  <div class="center">
+    <div class="card" id="card">
+      <h2 id="sceneTitle">Loading…</h2>
+      <p id="sceneDesc"></p>
+      <div id="choices"></div>
+      <div style="margin-top:16px;">
+        <button id="backBtn" class="btn">⬅ Back</button>
+        <button id="restartBtn" class="btn">🔁 Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* 🌫️ Floating Bubbles */
+    function createBubbles(color = '#00ffc3', density = 25) {
+      document.querySelectorAll('.bubble').forEach(b => b.remove());
+      for (let i = 0; i < density; i++) {
+        const b = document.createElement('div');
+        b.classList.add('bubble');
+        const size = Math.random() * 80 + 20;
+        b.style.width = size + 'px';
+        b.style.height = size + 'px';
+        b.style.left = Math.random() * 100 + 'vw';
+        b.style.animationDelay = Math.random() * 10 + 's';
+        b.style.background = color;
+        document.body.appendChild(b);
+      }
+    }
+
+    /* 👤 Welcome + Navigation */
+    const user = JSON.parse(localStorage.getItem('user'));
+    document.getElementById('welcomeMsg').textContent =
+      user ? `Welcome, ${user.username}! 👋` : 'Welcome, Guest 👋';
+    document.getElementById('homeBtn')?.addEventListener('click', () => location.href = '/');
+    document.getElementById('profileBtn')?.addEventListener('click', () => location.href = '/profile.html');
+
+    /* 🎧 Multi-Layer Sound Setup */
+    const THEME_MUSIC = {
+      forest: ['/assets/sounds/footsteps.wav', '/assets/sounds/wind.wav', '/assets/sounds/birds.mp3'],
+      cave: ['/assets/sounds/water.wav', '/assets/sounds/hum.wav', '/assets/sounds/footsteps.wav'],
+      castle: ['/assets/sounds/footsteps.wav', '/assets/sounds/castle_echo.mp3', '/assets/sounds/airy-whoosh.mp3'],
+      city: ['/assets/sounds/city.wav', '/assets/sounds/rain.mp3', '/assets/sounds/footsteps.wav'],
+      space: ['/assets/sounds/hum.wav', '/assets/sounds/synth_beep.mp3', '/assets/sounds/airy-whoosh.mp3']
+    };
+
+    let currentAudios = [];
+
+    function stopAllAudio() {
+      currentAudios.forEach(audio => {
+        const fade = setInterval(() => {
+          if (audio.volume > 0.03) audio.volume -= 0.03;
+          else {
+            clearInterval(fade);
+            audio.pause();
+          }
+        }, 80);
+      });
+      currentAudios = [];
+    }
+
+    function playThemeAudio(theme) {
+      stopAllAudio();
+      const list = THEME_MUSIC[theme] || [];
+      currentAudios = list.map((src, i) => {
+        const audio = new Audio(src);
+        audio.loop = true;
+        audio.volume = 0;
+        const play = audio.play();
+        const fadeIn = () => {
+          let v = 0;
+          const fade = setInterval(() => {
+            if (v < (i === 0 ? 0.4 : 0.25)) {
+              v += 0.02;
+              audio.volume = v;
+            } else clearInterval(fade);
+          }, 100);
+        };
+        if (play)
+          play.then(fadeIn).catch(() => {
+            document.body.addEventListener('click', () => audio.play().then(fadeIn), { once: true });
+          });
+        return audio;
+      });
+    }
+
+    /* 🎨 Theme-based backgrounds + bubble colors */
+    function setBackground(theme) {
+      const themes = {
+        forest: { bg: "radial-gradient(circle at top, #004d3b 0%, #000 90%)", bubble: "#00ffb3", density: 30 },
+        cave: { bg: "radial-gradient(circle at top, #0b0b22 0%, #000 90%)", bubble: "#4dfcff", density: 18 },
+        castle: { bg: "radial-gradient(circle at top, #332000 0%, #000 90%)", bubble: "#ffd76a", density: 20 },
+        city: { bg: "radial-gradient(circle at top, #001b3a 0%, #000 90%)", bubble: "#00aaff", density: 25 },
+        space: { bg: "radial-gradient(circle at top, #1a0040 0%, #000 90%)", bubble: "#b983ff", density: 35 }
+      };
+      const t = themes[theme] || themes.forest;
+      document.body.style.background = t.bg;
+      createBubbles(t.bubble, t.density);
+    }
+
+    /* 🪶 Smooth Typing Effect */
+    function fadeText(element, text) {
+      element.innerHTML = '';
+      let time = 0;
+      [...text].forEach(char => {
+        const span = document.createElement('span');
+        if (char === ' ') span.innerHTML = '&nbsp;';
+        else if (char === '\n') {
+          element.appendChild(document.createElement('br'));
+          return;
+        } else span.textContent = char;
+        span.style.opacity = 0;
+        span.style.display = 'inline-block';
+        span.style.transform = 'translateY(6px)';
+        span.style.transition = 'opacity 0.25s ease, transform 0.4s ease';
+        element.appendChild(span);
+        setTimeout(() => {
+          span.style.opacity = 1;
+          span.style.transform = 'translateY(0)';
+        }, time);
+        time += 15;
+      });
+    }
+
+    /* 🎮 Scene Logic */
+    let sceneStack = [];
+
+    async function loadScene(id) {
+      const res = await fetch(`/api/scenes/${id}`);
+      if (!res.ok) return;
+      const scene = await res.json();
+      renderScene(scene);
+    }
+
+    async function recordChoice(scene, choice) {
+      const user = JSON.parse(localStorage.getItem('user'));
+      if (!user) return;
+      try {
+        await fetch('/api/playHistory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: user._id,
+            username: user.username,
+            sceneId: scene._id,
+            sceneTitle: scene.title,
+            choiceText: choice.text
+          })
+        });
+      } catch (err) {
+        console.error('❌ Failed to save play history:', err);
+      }
+    }
+
+    function renderScene(scene) {
+      const card = document.getElementById("card");
+      card.classList.remove("active");
+
+      const step = new Audio("/assets/sounds/footsteps.wav");
+      step.volume = 0.3;
+      step.play();
+
+      clearTimeout(card.fadeTimeout);
+      card.fadeTimeout = setTimeout(() => {
+        document.getElementById("sceneTitle").textContent = scene.title;
+        fadeText(document.getElementById("sceneDesc"), scene.description || "");
+        setBackground(scene.theme);
+        playThemeAudio(scene.theme);
+
+        const choices = document.getElementById("choices");
+        choices.innerHTML = "";
+        if (!sceneStack.includes(scene._id)) sceneStack.push(scene._id);
+
+        if (scene.choices && scene.choices.length > 0) {
+          scene.choices.forEach(choice => {
+            const btn = document.createElement("button");
+            btn.textContent = choice.text;
+            btn.onclick = async () => {
+              await recordChoice(scene, choice);
+              if (choice.target) loadScene(choice.target);
+              else startGame();
+            };
+            choices.appendChild(btn);
+          });
+        } else {
+          choices.innerHTML = `<p>🌟 The End — or is it?</p>`;
+        }
+
+        card.classList.add("active");
+      }, 400);
+    }
+
+    async function startGame() {
+      const res = await fetch('/api/scenes');
+      const scenes = await res.json();
+      if (scenes.length > 0) {
+        sceneStack = [];
+        renderScene(scenes[0]);
+      }
+    }
+
+    document.getElementById("restartBtn").onclick = () => startGame();
+    document.getElementById("backBtn").onclick = () => {
+      if (sceneStack.length > 1) {
+        sceneStack.pop();
+        const prev = sceneStack.pop();
+        loadScene(prev);
+      } else startGame();
+    };
+
+    startGame();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+

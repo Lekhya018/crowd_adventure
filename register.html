@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register - Crowd Adventure</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: radial-gradient(circle at top, #021d1b 0%, #000000 90%);
+    }
+    .auth-card {
+      background: rgba(15, 15, 15, 0.7);
+      border-radius: 16px;
+      padding: 24px 30px;
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(0, 255, 195, 0.2);
+      box-shadow: 0 0 30px rgba(0, 255, 195, 0.1);
+    }
+    h2 {
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(0,255,195,0.4);
+      margin-bottom: 20px;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      background: #111;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 600;
+      width: 100%;
+      transition: 0.3s;
+    }
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    small { color: #aaa; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <h2>🎮 Create Account</h2>
+    <form id="registerForm">
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="text" id="username" placeholder="Username" required />
+      <input type="password" id="password" placeholder="Password" required />
+      <button class="btn" type="submit">Register</button>
+    </form>
+    <p><small>Already have an account? <a href="/login.html" style="color: var(--accent);">Login</a></small></p>
+    <div id="msg"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById('email').value.trim(),
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value
+      };
+      const res = await fetch('/api/users/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        window.location.href = '/login.html';
+      } else {
+        document.getElementById('msg').innerText = data.error || 'Registration failed';
+      }
+    });
+  </script>
+</body>
+</html>
